@@ -1,0 +1,115 @@
+﻿<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <title>ADM - MAKINA company</title>
+    <!-- Firebase SDK Compat -->
+    <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-database-compat.js"></script>
+
+    <style>
+        :root { --primary: #007bff; --bg: #0a0a0a; --card: #161616; --text: #fff; }
+        body { font-family: sans-serif; background: var(--bg); color: var(--text); padding: 20px; }
+        #adminLogin { position: fixed; inset: 0; background: #000; z-index: 9999; display: flex; align-items: center; justify-content: center; }
+        .box { background: var(--card); padding: 30px; border-radius: 8px; border: 1px solid var(--primary); width: 350px; text-align: center; }
+        input, select { width: 100%; padding: 12px; margin: 10px 0; background: #000; border: 1px solid #333; color: #fff; }
+        .btn { background: var(--primary); border: none; padding: 12px; width: 100%; font-weight: bold; cursor: pointer; color: #fff; }
+        .stats { display: flex; gap: 20px; margin-bottom: 30px; }
+        .stat { background: var(--card); padding: 20px; flex: 1; border-radius: 8px; text-align: center; }
+        #adminPanel { display: none; max-width: 1000px; margin: 0 auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; border-bottom: 1px solid #333; text-align: left; }
+    </style>
+</head>
+<body>
+
+<div id="adminLogin">
+    <div class="box">
+        <h2>MAKINA ADM</h2>
+        <input type="text" id="admUser" placeholder="Usuário">
+        <input type="password" id="admPass" placeholder="Senha">
+        <button class="btn" onclick="checkAdm()">ENTRAR</button>
+    </div>
+</div>
+
+<div id="adminPanel">
+    <h1>Painel de Controle - MAKINA company</h1>
+    
+    <div class="stats">
+        <div class="stat">Membros: <h2 id="totalUsers">0</h2></div>
+        <div class="stat">Vídeos: <h2 id="totalVideos">0</h2></div>
+    </div>
+
+    <div class="box" style="width: 100%; text-align: left; margin-bottom: 30px;">
+        <h3>Subir Novo Vídeo (Global)</h3>
+        <input type="text" id="vTitle" placeholder="Título do Vídeo">
+        <select id="vCat">
+            <option value="Amador">Amador</option>
+            <option value="Caseiro">Caseiro</option>
+            <option value="Premium">Premium</option>
+        </select>
+        <input type="text" id="vUrl" placeholder="Link direto do Vídeo (.mp4)">
+        <input type="text" id="vThumb" placeholder="Link da Capa (Imagem)">
+        <button class="btn" onclick="uploadVideo()">PUBLICAR NO SITE</button>
+    </div>
+
+    <table id="videoTable">
+        <thead><tr><th>Título</th><th>Categoria</th><th>Ação</th></tr></thead>
+        <tbody id="vBody"></tbody>
+    </table>
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyBMlbl1DznEPxf1eOSsKRE2wHk5Jpw-2bc",
+        authDomain: "makina-company.firebaseapp.com",
+        databaseURL: "https://makina-company-default-rtdb.firebaseio.com", // URL padrão do database
+        projectId: "makina-company",
+        storageBucket: "makina-company.firebasestorage.app",
+        messagingSenderId: "61683505551",
+        appId: "1:61683505551:web:5459aa3efb863c5388d3fa"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    function checkAdm() {
+        if(document.getElementById('admUser').value === "m@kina" && document.getElementById('admPass').value === "dinheirodequem") {
+            document.getElementById('adminLogin').style.display = 'none';
+            document.getElementById('adminPanel').style.display = 'block';
+            loadData();
+        } else { alert("Acesso Negado!"); }
+    }
+
+    function uploadVideo() {
+        const title = document.getElementById('vTitle').value;
+        const cat = document.getElementById('vCat').value;
+        const url = document.getElementById('vUrl').value;
+        const thumb = document.getElementById('vThumb').value;
+
+        if(!title || !url) return alert("Preencha Título e URL!");
+
+        db.ref('videos').push({ title, cat, url, thumb: thumb || "https://via.placeholder.com/400x225" })
+        .then(() => { alert("Vídeo Online!"); location.reload(); });
+    }
+
+    function loadData() {
+        db.ref('videos').on('value', snap => {
+            const vBody = document.getElementById('vBody');
+            vBody.innerHTML = '';
+            let count = 0;
+            snap.forEach(child => {
+                count++;
+                vBody.innerHTML += `<tr><td>${child.val().title}</td><td>${child.val().cat}</td><td><button onclick="del('${child.key}')" style="color:red">Apagar</button></td></tr>`;
+            });
+            document.getElementById('totalVideos').innerText = count;
+        });
+        db.ref('users').on('value', snap => {
+            document.getElementById('totalUsers').innerText = snap.numChildren();
+        });
+    }
+
+    function del(key) { if(confirm("Apagar vídeo?")) db.ref('videos').child(key).remove(); }
+</script>
+</body>
+</html>
